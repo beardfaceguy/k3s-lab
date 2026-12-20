@@ -47,11 +47,16 @@ kubectl delete pod <one-hello-pod-name>   # terminal 2: watch it get replaced
 
 ## Session 2: traffic, config, probes
 
-The manifests name the `lab` namespace themselves, so `apply` works from any namespace, but plain `kubectl get` only looks in your current one. Check it first; k3s can rewrite its own kubeconfig when it restarts, which resets it to `default`.
+**First, make `lab` your current namespace.** The manifests name `lab` themselves, so `kubectl apply` always puts things there, but a plain `kubectl get` looks only in your current namespace, and k3s can reset that to `default` when it restarts. Run this at the start of every session:
 
 ```bash
-kubectl config view --minify | grep namespace   # should say lab
-kubectl config set-context --current --namespace=lab   # if it doesn't
+kubectl config set-context --current --namespace=lab
+kubectl config view --minify | grep namespace   # should print: namespace: lab
+```
+
+Then:
+
+```bash
 git pull
 kubectl apply -f manifests/01-deployment.yaml
 kubectl apply -f manifests/02-service.yaml
