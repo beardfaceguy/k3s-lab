@@ -1,0 +1,9 @@
+# Session 2: non-secret config, injected as environment variables by 05-deployment-full.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hello-config
+  namespace: lab
+data:
+  GREETING: hi
+  LOG_LEVEL: debug

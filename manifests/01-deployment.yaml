@@ -1,0 +1,27 @@
+# Session 1: the starting Deployment. Two replicas of an image that prints its pod name.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello
+  namespace: lab
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hello
+  template:
+    metadata:
+      labels:
+        app: hello
+    spec:
+      containers:
+      - name: hello
+        image: nginxdemos/hello:plain-text
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+          limits:
+            memory: 64Mi

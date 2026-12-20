@@ -1,0 +1,46 @@
+# Session 2: the same Deployment as 01, plus config, a secret and health probes.
+# Applying this file updates the existing "hello" Deployment (same name), which triggers a rolling update.
+# Create the secret first; it is kept out of Git on purpose:
+#   kubectl -n lab create secret generic hello-secret --from-literal=DB_PASSWORD=not-a-real-password
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello
+  namespace: lab
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hello
+  template:
+    metadata:
+      labels:
+        app: hello
+    spec:
+      containers:
+      - name: hello
+        image: nginxdemos/hello:plain-text
+        ports:
+        - containerPort: 80
+        envFrom:
+        - configMapRef:
+            name: hello-config
+        - secretRef:
+            name: hello-secret
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+          limits:
+            memory: 64Mi
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80   # change to 8080 to watch a rollout stall, then set it back
+          periodSeconds: 5
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 5
+          periodSeconds: 10

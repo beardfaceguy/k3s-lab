@@ -1,0 +1,12 @@
+# Session 2: ClusterIP Service that selects the hello pods by label.
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello
+  namespace: lab
+spec:
+  selector:
+    app: hello
+  ports:
+  - port: 80
+    targetPort: 80

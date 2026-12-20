@@ -1,0 +1,20 @@
+# Session 2: HTTP routing through the Traefik ingress controller bundled with k3s.
+# Test with: curl -H 'Host: hello.lab.local' http://<box-ip>/
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hello
+  namespace: lab
+spec:
+  ingressClassName: traefik
+  rules:
+  - host: hello.lab.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: hello
+            port:
+              number: 80
