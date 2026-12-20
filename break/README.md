@@ -1,16 +1,19 @@
 # Break it on purpose (Session 3)
 
-Run these with the namespace set to `lab` (`kubectl config set-context --current --namespace=lab`).
-For each one, look first, then fix.
+Run these from the k3s-lab folder with the namespace set to `lab` (`kubectl config set-context --current --namespace=lab`).
 
 | Failure | Cause it | What you see | Fix |
 | --- | --- | --- | --- |
-| ImagePullBackOff | `kubectl set image deploy/hello hello=nginxdemos/hello:nope` | Events: failed to pull image | `kubectl rollout undo deploy/hello` |
-| CrashLoopBackOff | `kubectl run crash --image=busybox:1.36 -- sh -c 'echo boom; exit 1'` | Restarts climbing; `kubectl logs crash --previous` shows boom | `kubectl delete pod crash` |
-| Pending | `kubectl set resources deploy/hello --requests=cpu=64` | Events: Insufficient cpu | `kubectl set resources deploy/hello --requests=cpu=50m` |
-| OOMKilled | `kubectl apply -f break/oom-pod.yaml` | Last state: OOMKilled, exit code 137 | `kubectl delete pod oom` |
-| Service with no endpoints | `kubectl patch svc hello -p '{"spec":{"selector":{"app":"helo"}}}'` | curl hangs; EndpointSlice is empty | `kubectl patch svc hello -p '{"spec":{"selector":{"app":"hello"}}}'` |
-| Readiness never passes | Set the readiness port to 8080 in `manifests/05-deployment-full.yaml` and apply | New pods never Ready; rollout stalls; old pods keep serving | Set it back to 80 and apply |
+| ImagePullBackOff | `kubectl set image deploy/hello hello=nginxdemos/hello:nope` | One new pod shows ErrImagePull, then ImagePullBackOff; old pods keep serving | `kubectl rollout undo deploy/hello` |
+| CrashLoopBackOff | `kubectl run crash --image=busybox:1.36 -- sh -c 'echo boom; exit 1'` | Restarts climb; `kubectl logs crash --previous` shows boom | `kubectl delete pod crash` |
+| Pending | `kubectl set resources deploy/hello --requests=cpu=64` | One new pod stays Pending; its describe Events say Insufficient cpu | `kubectl rollout undo deploy/hello` |
+| OOMKilled | `kubectl apply -f break/oom-pod.yaml` | `kubectl describe pod oom` shows Last State OOMKilled, exit code 137 | `kubectl delete pod oom` |
+| Service with no endpoints | `kubectl patch svc hello -p '{"spec":{"selector":{"app":"helo"}}}'` | The busybox loop from session 2 fails; the EndpointSlice is empty | `kubectl apply -f manifests/02-service.yaml` |
+
+Do one row at a time: cause it, look with the debug order below, fix it, and check that `kubectl get pods` is back to normal before the next.
+The OOM test image (polinux/stress) only runs on x86.
+
+The readiness-probe drill is in session 2 of the main README.
 
 ## Debug order
 
