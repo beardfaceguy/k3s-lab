@@ -1,0 +1,20 @@
+# The node's config.json. The init container copies it into the Radicle home on every start,
+# so this file in Git is the source of truth: edit here and re-apply, not with `rad config edit`.
+# Anything left out takes Radicle's defaults (`rad config` inside the pod shows the full result).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: radicle-config
+  namespace: radicle
+data:
+  config.json: |
+    {
+      "node": {
+        "alias": "seed.wint3rmute.com",
+        "listen": ["0.0.0.0:8776"],
+        "externalAddresses": ["seed.wint3rmute.com:8776"],
+        "seedingPolicy": {
+          "default": "block"
+        }
+      }
+    }
