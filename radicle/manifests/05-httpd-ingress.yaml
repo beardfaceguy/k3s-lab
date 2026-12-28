@@ -1,0 +1,38 @@
+# Optional: the web API from 04-statefulset-with-httpd.yaml, at http://seed.wint3rmute.com through Traefik.
+#
+# This Ingress is plain HTTP on purpose. radicle.network's explorer needs HTTPS, so something must add TLS in front:
+# - simplest today: your existing Caddy box (which already holds port 443 for Vikunja) gets a block like
+#     seed.wint3rmute.com { reverse_proxy <any-k3s-node-ip>:80 }
+#   Caddy passes the original Host header, so Traefik matches the rule below.
+# - later, once the cluster owns 443: install cert-manager and add a `tls:` section here.
+apiVersion: v1
+kind: Service
+metadata:
+  name: radicle-httpd
+  namespace: radicle
+spec:
+  selector:
+    app: radicle
+  ports:
+  - name: http
+    port: 80
+    targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: radicle-httpd
+  namespace: radicle
+spec:
+  ingressClassName: traefik
+  rules:
+  - host: seed.wint3rmute.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: radicle-httpd
+            port:
+              number: 80

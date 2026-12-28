@@ -1,0 +1,132 @@
+# The same StatefulSet as 02-statefulset.yaml, plus radicle-httpd as a second container on the same volume.
+# Apply this INSTEAD of 02 (same name, so it updates the running StatefulSet); apply 02 again to drop httpd.
+# Then apply 05-httpd-ingress.yaml for the Service and Ingress in front of it.
+# Keep the node, init and volume parts in step with 02 if you change either file.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: radicle
+  namespace: radicle
+  labels:
+    app: radicle
+spec:
+  replicas: 1   # never more: two pods would mean two nodes fighting over one identity
+  serviceName: radicle-headless
+  selector:
+    matchLabels:
+      app: radicle
+  template:
+    metadata:
+      labels:
+        app: radicle
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      # Uncomment to choose the machine before the first start (local-path then keeps it there):
+      # nodeSelector:
+      #   kubernetes.io/hostname: <node-name>
+      initContainers:
+      - name: init
+        image: ghcr.io/beardfaceguy/radicle-seed:1.11.0   # change to wherever you push the image
+        command:
+        - sh
+        - -c
+        - |
+          set -eu
+          if [ ! -f "$RAD_HOME/keys/radicle" ]; then
+            echo "No Radicle identity on the volume yet; creating one with alias $RAD_ALIAS"
+            printf '%s' "${RAD_PASSPHRASE:-}" | rad auth --alias "$RAD_ALIAS" --stdin
+          fi
+          cp /config/config.json "$RAD_HOME/config.json"
+          rm -f "$RAD_HOME/node/control.sock"   # left behind if the last pod was killed
+          rad self
+        env:
+        - name: RAD_ALIAS
+          value: seed.wint3rmute.com
+        - name: RAD_PASSPHRASE
+          valueFrom:
+            secretKeyRef:
+              name: radicle-passphrase
+              key: RAD_PASSPHRASE
+              optional: true
+        volumeMounts:
+        - name: data
+          mountPath: /radicle
+        - name: config
+          mountPath: /config
+      containers:
+      - name: node
+        image: ghcr.io/beardfaceguy/radicle-seed:1.11.0
+        args: ["radicle-node"]
+        env:
+        - name: RUST_LOG
+          value: info
+        - name: RAD_PASSPHRASE
+          valueFrom:
+            secretKeyRef:
+              name: radicle-passphrase
+              key: RAD_PASSPHRASE
+              optional: true
+        ports:
+        - name: p2p
+          containerPort: 8776
+        volumeMounts:
+        - name: data
+          mountPath: /radicle
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            memory: 2Gi   # Radicle's seeder guide asks for 1 to 2 GB
+        readinessProbe:
+          tcpSocket:
+            port: p2p
+          periodSeconds: 10
+        livenessProbe:
+          tcpSocket:
+            port: p2p
+          initialDelaySeconds: 30
+          periodSeconds: 30
+      - name: httpd
+        image: ghcr.io/beardfaceguy/radicle-seed:1.11.0
+        # Read-only HTTP API over the node's storage, the same API radicle.network's explorer reads.
+        # radicle-httpd listens on 127.0.0.1:8080 by default; inside a pod it must listen on all addresses.
+        args: ["radicle-httpd", "--listen", "0.0.0.0:8080"]
+        env:
+        - name: RAD_PASSPHRASE
+          valueFrom:
+            secretKeyRef:
+              name: radicle-passphrase
+              key: RAD_PASSPHRASE
+              optional: true
+        ports:
+        - name: http
+          containerPort: 8080
+        volumeMounts:
+        - name: data
+          mountPath: /radicle
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            memory: 512Mi
+        # No readinessProbe here on purpose: a pod is only "ready" when every container is, so an httpd probe
+        # failing would also pull the node out of the p2p Service. Check it by hand: curl it as in the README.
+      volumes:
+      - name: config
+        configMap:
+          name: radicle-config
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      storageClassName: local-path
+      resources:
+        requests:
+          storage: 10Gi

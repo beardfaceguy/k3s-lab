@@ -1,0 +1,5 @@
+# The Radicle seed node gets its own namespace, apart from the lab exercises.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: radicle

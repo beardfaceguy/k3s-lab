@@ -1,0 +1,36 @@
+# Two Services for the node.
+#
+# radicle-headless: the StatefulSet's required governing Service (gives the pod the DNS name
+# radicle-0.radicle-headless.radicle.svc.cluster.local). Nothing outside the cluster uses it.
+#
+# radicle-p2p: the peer-to-peer port. 8776 is raw TCP, not HTTP, so an ordinary Ingress can't carry it.
+# type LoadBalancer uses k3s's built-in ServiceLB, which opens 8776 on every node's own IP
+# (`kubectl get svc -n radicle` shows them under EXTERNAL-IP). Point the router's TCP 8776 forward at one of them,
+# ideally a machine that stays on. The README explains the Traefik TCP route alternative.
+apiVersion: v1
+kind: Service
+metadata:
+  name: radicle-headless
+  namespace: radicle
+spec:
+  clusterIP: None
+  selector:
+    app: radicle
+  ports:
+  - name: p2p
+    port: 8776
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: radicle-p2p
+  namespace: radicle
+spec:
+  type: LoadBalancer
+  selector:
+    app: radicle
+  ports:
+  - name: p2p
+    protocol: TCP
+    port: 8776
+    targetPort: p2p

@@ -15,6 +15,7 @@ Run every command from this folder (the top of the repo), with `lab` set as your
 | `manifests/04-configmap.yaml` | Config injected as environment variables | 2 |
 | `manifests/05-deployment-full.yaml` | The same Deployment with config, a secret and probes | 2 |
 | `break/` | Failure drills and the debug order | 3 |
+| `radicle/` | A real service: a Radicle seed node (own image, StatefulSet, raw-TCP LoadBalancer). See `radicle/README.md` | after 3 |
 
 ## Session 1: install and first Deployment
 
@@ -132,6 +133,10 @@ kubectl scale deploy/hello --replicas=6 && kubectl get pods -o wide
 kubectl drain <new-node> --ignore-daemonsets --delete-emptydir-data
 kubectl uncordon <new-node>
 ```
+
+## After the lab: a Radicle seed node
+
+`radicle/` runs a Radicle seed node at `seed.wint3rmute.com:8776`: a home-built multi-arch image, a StatefulSet with its own volume, and a LoadBalancer Service for raw TCP. Build, deploy and check steps are in `radicle/README.md`.
 
 ## Start over
 
