@@ -1,0 +1,21 @@
+# Deploy with: kubectl apply -k apps/web
+# The generated ConfigMap names end in a hash of their contents, so changing a
+# file changes the Deployment, and that starts a rolling update.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: web
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+  - pdb.yaml
+configMapGenerator:
+  - name: site
+    files: [site/index.html, site/style.css, site/main.js]
+  - name: nginx-conf
+    files: [nginx.conf]
+images:
+  - name: nginx
+    newTag: 1.30.9-alpine
+    digest: sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce

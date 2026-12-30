@@ -15,6 +15,7 @@ Run every command from this folder (the top of the repo), with `lab` set as your
 | `manifests/04-configmap.yaml` | Config injected as environment variables | 2 |
 | `manifests/05-deployment-full.yaml` | The same Deployment with config, a secret and probes | 2 |
 | `break/` | Failure drills and the debug order | 3 |
+| `apps/web/` | A real service: the wint3rmute.com site (Kustomize, ConfigMap, rolling updates without lost requests). See `apps/web/README.md` | after 3 |
 | `radicle/` | A real service: a Radicle seed node (own image, StatefulSet, raw-TCP LoadBalancer). See `radicle/README.md` | after 3 |
 
 ## Session 1: install and first Deployment
