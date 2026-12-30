@@ -1,0 +1,9 @@
+# Planned maintenance (kubectl drain) may take only one of the pods at a time.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: web
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels: {app: web}
